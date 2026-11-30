@@ -1,0 +1,77 @@
+{
+ "config": "all",
+ "model": "legacy_xception",
+ "img": 299,
+ "epochs": 4,
+ "bs": 24,
+ "train_time_s": 3932.7596061229706,
+ "n_train_frames": 18000,
+ "paper_reference_xception_f2f_c23_acc": 0.9813,
+ "history": [
+  {
+   "epoch": 0,
+   "loss": 0.3565864741553863,
+   "val_frame_acc": 0.9194285714285715,
+   "val_balanced": 0.8457142857142856
+  },
+  {
+   "epoch": 1,
+   "loss": 0.13951936390871802,
+   "val_frame_acc": 0.9354285714285714,
+   "val_balanced": 0.9189285714285714
+  },
+  {
+   "epoch": 2,
+   "loss": 0.06277962297108024,
+   "val_frame_acc": 0.9462857142857143,
+   "val_balanced": 0.9353571428571429
+  },
+  {
+   "epoch": 3,
+   "loss": 0.0367808570782654,
+   "val_frame_acc": 0.9482857142857143,
+   "val_balanced": 0.9307142857142857
+  }
+ ],
+ "val": {
+  "n_frames": 3500,
+  "frame_acc": 0.9462857142857143,
+  "frame_balanced_acc": 0.9353571428571429,
+  "n_videos": 700,
+  "video_acc": 0.9585714285714285,
+  "per_method_frame_acc": {
+   "Original": 0.9171428571428571,
+   "Face2Face": 0.9728571428571429,
+   "Deepfakes": 0.9685714285714285,
+   "FaceSwap": 0.9871428571428571,
+   "NeuralTextures": 0.8857142857142857
+  },
+  "paper_style_per_method_balanced_acc": {
+   "Face2Face": 0.945,
+   "Deepfakes": 0.9428571428571428,
+   "FaceSwap": 0.9521428571428572,
+   "NeuralTextures": 0.9014285714285715
+  }
+ },
+ "test": {
+  "n_frames": 3500,
+  "frame_acc": 0.9288571428571428,
+  "frame_balanced_acc": 0.90625,
+  "n_videos": 700,
+  "video_acc": 0.9557142857142857,
+  "per_method_frame_acc": {
+   "Original": 0.8685714285714285,
+   "Face2Face": 0.9471428571428572,
+   "Deepfakes": 0.9771428571428571,
+   "FaceSwap": 0.9628571428571429,
+   "NeuralTextures": 0.8885714285714286
+  },
+  "paper_style_per_method_balanced_acc": {
+   "Face2Face": 0.9078571428571428,
+   "Deepfakes": 0.9228571428571428,
+   "FaceSwap": 0.9157142857142857,
+   "NeuralTextures": 0.8785714285714286
+  }
+ },
+ "ddvqa_leak_frames_in_train_val": 0
+}

@@ -1,0 +1,27 @@
+{
+  "model": "cnn_effnet",
+  "n": 239,
+  "accuracy": 0.6234309623430963,
+  "balanced_accuracy": 0.5951612903225807,
+  "f1": 0.7039473684210527,
+  "f1_macro": 0.593352994555354,
+  "confusion_matrix": [
+    [
+      42,
+      42
+    ],
+    [
+      48,
+      107
+    ]
+  ],
+  "accuracy_by_manipulation": {
+    "Deepfakes": 0.65,
+    "Face2Face": 0.75,
+    "FaceSwap": 0.7241379310344828,
+    "NeuralTextures": 0.6521739130434783,
+    "Original": 0.5
+  },
+  "n_unparseable": 0,
+  "n_missing_in_test": 0
+}

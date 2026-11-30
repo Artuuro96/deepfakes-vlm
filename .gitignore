@@ -1,0 +1,28 @@
+# Dataset y anotaciones externas (no se distribuyen)
+data/
+external/
+ffpp/
+scripts/
+
+# Pesos y checkpoints
+*.pt
+*.pth
+*.safetensors
+results/**/ckpt/
+
+# Corridas de prueba y temporales
+results/_*/
+results/_*
+paper/_*
+paper/*.log
+paper/*.aux
+__pycache__/
+*.pyc
+
+# Notas internas
+.claude/
+KICKOFF.md
+PLAN_EXPRESS.md
+
+# Logs (contienen rutas locales)
+*.log

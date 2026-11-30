@@ -1,0 +1,114 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{graphicx,booktabs,xcolor,cite,amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\fig}[2]{\IfFileExists{figs/#1}{\includegraphics[width=#2\linewidth]{figs/#1}}{\fbox{\parbox{0.9\linewidth}{\centering\footnotesize\todo{figura \detokenize{#1} pendiente}}}}}
+
+\begin{document}
+\title{Detección explicable de deepfakes con un modelo visión-lenguaje pequeño:\\ una réplica simplificada de DD-VQA en una GPU de 8\,GB}
+\author{\IEEEauthorblockN{Alcides Toledo Espinosa, Edmar Yaffet Salmerón Castellanos,\\ Rubén Gutiérrez Manso y Arturo Rodríguez Olvera}}
+\maketitle
+
+\begin{abstract}
+Los detectores de deepfakes suelen entregar una puntuación sin justificarla. DD-VQA~\cite{zhang2024ddvqa} plantea la detección como respuesta visual a preguntas, de modo que un modelo visión-lenguaje (VLM) indica si un rostro es real o falso \emph{y por qué}. Replicamos esta idea a pequeña escala sobre FaceForensics++ (c23) con Qwen2.5-VL-3B ajustado mediante QLoRA en una sola RTX~3070 (8\,GB) y estudiamos dos sistemas: (A) un VLM que clasifica y explica, y (B) un sistema híbrido en el que un detector XceptionNet, entrenado con el protocolo del benchmark original FaceForensics~\cite{rossler2018faceforensics}, emite el veredicto y el VLM lo explica. Con ese protocolo (Face2Face contra videos prístinos, compresión ligera) nuestro detector alcanza 96.3\% de exactitud por cuadro (97.5\% por video), frente al 98.1\% de XceptionNet en~\cite{rossler2018faceforensics}. En el conjunto de prueba de DD-VQA, el VLM solo mejora mucho sus explicaciones con QLoRA (BLEU de 0.5 a 25.7; ROUGE-L de 0.15 a 0.40), pero sigue siendo un clasificador débil (exactitud balanceada de 0.61), mientras que el híbrido alcanza 0.90 de exactitud balanceada y las mejores explicaciones (BERTScore 0.916; ROUGE-L 0.46).
+\end{abstract}
+
+\section{Introducción}
+Desde el primer benchmark FaceForensics~\cite{rossler2018faceforensics}, los detectores basados en redes convolucionales (CNN) alcanzan exactitudes muy altas con compresión ligera (XceptionNet: 98.13\% en Face2Face con H.264 QP23), pero no explican su decisión. FaceForensics++~\cite{rossler2019faceforensics} amplió el benchmark a cuatro métodos de manipulación (Deepfakes, Face2Face, FaceSwap y NeuralTextures) y es hoy la referencia estándar. DD-VQA~\cite{zhang2024ddvqa} anota rostros de FaceForensics++ con preguntas y respuestas de sentido común (p.\,ej., ``la piel es demasiado lisa y carece de textura'') y entrena un VLM para responderlas. Qwen2.5-VL~\cite{bai2025qwen25vl} ofrece una variante de 3B parámetros, y LoRA~\cite{hu2022lora} y QLoRA~\cite{dettmers2023qlora} entrenan adaptadores de bajo rango sobre un modelo base de 4 bits, lo que cabe en 8\,GB.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figs/arch.tex}}
+\caption{Arquitectura. (A) El VLM recibe el rostro y genera la etiqueta y la razón. (B) XceptionNet clasifica el rostro, y el VLM recibe la imagen y la etiqueta para explicarla. $^{\dagger}$Adaptado con LoRA solo en la versión v2.}
+\label{fig:arch}
+\end{figure}
+
+Con recursos limitados (un VLM de 3B, una GPU de consumo y dos días) planteamos tres preguntas: (i) ¿puede un VLM pequeño detectar deepfakes sin entrenamiento (zero-shot)?; (ii) ¿el ajuste con QLoRA sobre DD-VQA mejora tanto el veredicto como la explicación?; y (iii) ¿un híbrido que combina un detector CNN con un VLM explicador conserva la exactitud de los detectores clásicos y añade razones en lenguaje natural? Nuestra contribución es un flujo reproducible a pequeña escala evaluado con métricas balanceadas por clase.
+
+\begin{figure*}[t]
+\centering
+\fig{dataset.pdf}{0.8}
+\caption{Rostros de FaceForensics++ c23 (conjunto de prueba): el mismo video objetivo original y manipulado con los cuatro métodos, y el video fuente de la identidad usada en Deepfakes y FaceSwap.}
+\label{fig:dataset}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\fig{examples.pdf}{0.66}
+\caption{Sistema híbrido (B) sobre rostros de prueba de DD-VQA: veredicto de la CNN, explicación del VLM (Nuestra) y referencia de DD-VQA (Ref). Las explicaciones están en inglés, como las anotaciones de DD-VQA. A la derecha, un error de la CNN que el VLM justifica igualmente.}
+\label{fig:examples}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\fig{metrics.pdf}{0.9}
+\caption{Métricas en la prueba de DD-VQA. (a) Exactitud balanceada y F1 macro; la línea discontinua es el predictor que siempre responde ``falso'' (0.50). (b) Similitud entre la explicación generada y la referencia (BLEU dividido entre 100). (c) Exactitud por tipo de rostro: original, Deepfakes (DF), Face2Face (F2F), FaceSwap (FS) y NeuralTextures (NT).}
+\label{fig:metrics}
+\end{figure*}
+
+\section{Metodología}
+
+\textbf{Datos.} Usamos los videos c23 de FaceForensics++ (originales y los cuatro métodos; se excluye FaceShifter); la Fig.~\ref{fig:dataset} muestra ejemplos y la Fig.~\ref{fig:arch}, la arquitectura de ambos sistemas. DD-VQA anota un rostro por video con hasta seis preguntas (imagen completa, piel, cejas, ojos, nariz y boca), pero no indica el cuadro, así que tomamos el primer cuadro en el que MTCNN detecta un rostro y lo recortamos con un margen de 1.3$\times$ a 224\,px. Entrenamos con las entradas oficiales de entrenamiento y validación de DD-VQA, evaluamos con las de prueba y eliminamos del entrenamiento toda entrada que comparta un video (identidad objetivo o fuente) con la prueba (115 entradas; no queda ningún video compartido). La Tabla~\ref{tab:data} resume los conjuntos.
+
+\begin{table}[t]
+\centering
+\caption{Conjuntos de datos utilizados.}
+\label{tab:data}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Conjunto & Imágenes & Videos & Falsas & Reales \\
+\midrule
+DD-VQA v1 (4005 preguntas) & 796 & 541 & 609 & 187 \\
+DD-VQA v2 (3 cuadros/video) & 7134 & 848 & 5502 & 1632 \\
+DD-VQA prueba & 239 & 114 & 155 & 84 \\
+Protocolo FF++, entren. & 18\,000 & 3600 & 14\,400 & 3600 \\
+Protocolo FF++, prueba & 3500 & 700 & 2800 & 700 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Sistema A: VLM detector y explicador.} Se pide a Qwen2.5-VL-3B-Instruct que responda \texttt{Answer: REAL|FAKE} seguido de \texttt{Reason: ...}. Lo evaluamos sin entrenamiento y tras QLoRA (NF4 de 4 bits, bf16, LoRA con $r{=}8$ en las proyecciones de atención, AdamW paginado de 8 bits, tasa de aprendizaje $2\cdot10^{-4}$, lote de 1 con acumulación de 8 pasos y 384 tokens). La versión \emph{v1} entrena solo el modelo de lenguaje con todas las preguntas de DD-VQA durante una época (500 pasos, unos 75\,min). La versión \emph{v2} usa tres cuadros por video y solo la pregunta general, adapta además el codificador visual y el conector visión-lenguaje, y sobremuestrea los rostros reales para balancear las clases; con un presupuesto de 2 horas completó 317 pasos (52\,min, cerca de un cuarto de época).
+
+\textbf{Sistema B: detector CNN y VLM explicador.} Entrenamos XceptionNet (pesos de ImageNet, 299\,px, AdamW, 4 épocas, mejor época según la exactitud balanceada de validación) siguiendo el protocolo de FaceForensics~\cite{rossler2018faceforensics}: recortes faciales de las particiones oficiales de FaceForensics++ (720/140/140 videos por clase), 5 cuadros equiespaciados por video y clases balanceadas. Un modelo solo con Face2Face sirve para comparar con~\cite{rossler2018faceforensics}, y otro entrenado con los cuatro métodos se aplica a la prueba de DD-VQA; ningún video de entrenamiento o validación comparte identidad con esa prueba. Su veredicto se entrega al VLM (adaptador v1 o v2), al que se le pide explicar por qué el rostro es real o falso: la etiqueta es de la CNN y la razón es del VLM. Como referencia ligera también reportamos una EfficientNet-B0~\cite{tan2019efficientnet} entrenada solo con los 796 rostros de entrenamiento de DD-VQA.
+
+\section{Experimentación}
+\subsection{Configuración}
+\textbf{Métricas.} Para las etiquetas usamos exactitud, exactitud balanceada (ExB), F1 de la clase falsa y F1 macro. Como el 65\% de los rostros de prueba son falsos, un predictor constante ``falso'' logra 0.649 de exactitud y 0.787 de F1 en la clase falsa, pero solo 0.50 de ExB; por ello las métricas principales son ExB y F1 macro. Para las explicaciones usamos BERTScore-F1~\cite{zhang2020bertscore}, BLEU de corpus y ROUGE-L entre la razón generada y la referencia de DD-VQA. Para comparar con FaceForensics reportamos la exactitud por cuadro de Face2Face contra rostros prístinos en la partición oficial de prueba, como en~\cite{rossler2018faceforensics} (sobre FaceForensics++, no sobre los videos originales).
+\textbf{Implementación.} WSL2, RTX 3070 de 8\,GB, PyTorch 2.15, Transformers 5.24, bitsandbytes 0.50, timm, decodificación voraz y semilla 42.
+
+\subsection{Resultados y análisis}
+\textbf{Detección con el protocolo de FaceForensics.} La Tabla~\ref{tab:protocol} compara nuestro detector con~\cite{rossler2018faceforensics}. Nuestra XceptionNet para Face2Face alcanza 96.3\% de exactitud en 1400 cuadros de prueba (99.1\% en prístinos y 93.4\% en Face2Face) y 97.5\% al promediar los 5 cuadros de cada uno de los 280 videos de prueba. Supera a Zhou et~al.\ y queda 1.8 puntos por debajo de XceptionNet~\cite{rossler2018faceforensics}, que usó 10 cuadros por video en lugar de 5. Entrenado con los cuatro métodos, el detector logra 92.9\% de exactitud por cuadro (90.6\% balanceada) y 95.6\% por video; NeuralTextures es el método más difícil (87.9\% de exactitud balanceada frente a prístinos).
+
+\begin{table}[t]
+\centering
+\caption{Face2Face contra prístinos con compresión ligera (c23/QP23): exactitud de prueba (\%). Referencias tomadas de~\cite{rossler2018faceforensics} (videos originales de FaceForensics); los nuestros, sobre FaceForensics++.}
+\label{tab:protocol}
+\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Método & Cuadros & Videos \\
+\midrule
+Zhou et al.~\cite{rossler2018faceforensics} & 96.00 & -- \\
+XceptionNet~\cite{rossler2018faceforensics} & \textbf{98.13} & -- \\
+Nuestra XceptionNet (Face2Face) & 96.29 & \textbf{97.50} \\
+Nuestra XceptionNet (4 métodos) & 90.79$^\ast$ & -- \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize $^\ast$Exactitud balanceada en cuadros de prueba de Face2Face y prístinos.}
+\end{table}
+
+\input{table_results}
+
+
+\textbf{Prueba de DD-VQA.} La Tabla~\ref{tab:results} y la Fig.~\ref{fig:metrics} resumen ambos sistemas. El VLM sin entrenamiento está sesgado hacia ``real'' (solo 45 de 239 rostros predichos como falsos), por lo que su F1 en la clase falsa es bajo (0.35), aunque su ExB (0.55) supera el azar. QLoRA v1 invierte este sesgo: predice ``falso'' en 238 de 239 rostros y empata con el predictor constante (ExB 0.51), aunque sus explicaciones mejoran mucho (BLEU de 0.5 a 25.3; ROUGE-L de 0.15 a 0.36). Balancear las clases y adaptar el codificador visual (v2) produce el mejor VLM clasificador (ExB 0.61, F1 macro 0.59) y mejores explicaciones (BERTScore 0.902; BLEU 25.7; ROUGE-L 0.40), pero sigue lejos de la CNN. El híbrido hereda el veredicto de la CNN (ExB 0.897, F1 macro 0.884; NeuralTextures es el caso más difícil, Fig.~\ref{fig:metrics}c) y añade una razón. Condicionar al explicador con el veredicto también mejora el texto: con el adaptador v2, el híbrido logra el BERTScore (0.916) y el ROUGE-L (0.46) más altos, mientras que con v1 escribe razones más cortas y genéricas (BLEU 6.9). En la Fig.~\ref{fig:examples}, las explicaciones señalan pistas anotadas en DD-VQA (cejas asimétricas, bordes en la piel).
+
+\section{Conclusiones}
+Un VLM de 3B ajustado con QLoRA en una GPU de 8\,GB aprende a escribir explicaciones al estilo de DD-VQA (BLEU de 25.7 frente a 0.5 sin entrenamiento), pero con unos pocos miles de rostros anotados sigue siendo un clasificador débil (ExB 0.61) y sensible al desbalance de clases. Combinarlo con una XceptionNet entrenada con el protocolo de FaceForensics (96.3\% por cuadro y 97.5\% por video en Face2Face, cerca del 98.13\% de~\cite{rossler2018faceforensics}) produce un detector explicable con 0.90 de ExB y las mejores explicaciones (BERTScore 0.916) en la prueba de DD-VQA. \textbf{Limitaciones.} La prueba de DD-VQA es pequeña (239 rostros) y usamos una sola semilla; DD-VQA no indica el cuadro anotado; la explicación del híbrido depende del veredicto de la CNN y puede justificar sus errores; los resultados son dentro de FaceForensics++ c23; y la comparación con~\cite{rossler2018faceforensics} usa la versión FaceForensics++ y 5 en lugar de 10 cuadros por video.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

@@ -1,0 +1,27 @@
+{
+  "model": "cnn_all_ddvqa",
+  "n": 239,
+  "accuracy": 0.891213389121339,
+  "balanced_accuracy": 0.8970430107526881,
+  "f1": 0.912751677852349,
+  "f1_macro": 0.8841536167039523,
+  "confusion_matrix": [
+    [
+      77,
+      7
+    ],
+    [
+      19,
+      136
+    ]
+  ],
+  "accuracy_by_manipulation": {
+    "Deepfakes": 0.975,
+    "Face2Face": 0.925,
+    "FaceSwap": 0.9310344827586207,
+    "NeuralTextures": 0.717391304347826,
+    "Original": 0.9166666666666666
+  },
+  "n_unparseable": 0,
+  "n_missing_in_test": 0
+}

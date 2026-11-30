@@ -1,0 +1,25 @@
+{
+  "model": "always_fake",
+  "n": 239,
+  "accuracy": 0.6485355648535565,
+  "balanced_accuracy": 0.5,
+  "f1": 0.7868020304568528,
+  "f1_macro": 0.3934010152284264,
+  "confusion_matrix": [
+    [
+      0,
+      84
+    ],
+    [
+      0,
+      155
+    ]
+  ],
+  "accuracy_by_manipulation": {
+    "Deepfakes": 1.0,
+    "Face2Face": 1.0,
+    "FaceSwap": 1.0,
+    "NeuralTextures": 1.0,
+    "Original": 0.0
+  }
+}

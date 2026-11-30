@@ -1,0 +1,20 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch  # instalado 2.15+cu132 en WSL, no reinstalar
+torchvision
+transformers>=5.0
+accelerate
+peft
+bitsandbytes>=0.43
+qwen-vl-utils
+timm
+facenet-pytorch
+opencv-python-headless
+pillow
+numpy
+pandas
+scikit-learn
+bert-score
+sacrebleu
+rouge-score
+matplotlib
+tqdm

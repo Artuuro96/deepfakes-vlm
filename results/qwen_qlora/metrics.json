@@ -1,0 +1,30 @@
+{
+  "model": "qwen_qlora",
+  "n": 239,
+  "accuracy": 0.6527196652719666,
+  "balanced_accuracy": 0.5059523809523809,
+  "f1": 0.7888040712468194,
+  "f1_macro": 0.40616674150576265,
+  "confusion_matrix": [
+    [
+      1,
+      83
+    ],
+    [
+      0,
+      155
+    ]
+  ],
+  "accuracy_by_manipulation": {
+    "Deepfakes": 1.0,
+    "Face2Face": 1.0,
+    "FaceSwap": 1.0,
+    "NeuralTextures": 1.0,
+    "Original": 0.011904761904761904
+  },
+  "n_unparseable": 0,
+  "n_missing_in_test": 0,
+  "bertscore_f1": 0.8958883881568909,
+  "bleu": 25.265472875565255,
+  "rouge_l": 0.36413670350921723
+}

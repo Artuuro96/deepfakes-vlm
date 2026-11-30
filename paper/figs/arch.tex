@@ -1,0 +1,27 @@
+% Arquitectura de los sistemas A y B (TikZ, ancho de columna)
+\begin{tikzpicture}[
+  font=\scriptsize, >=Stealth,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=8mm, fill=#1},
+  box/.default=white, arr/.style={->, thick}]
+\node[box=gray!12] (in) {Video\\FF++ c23};
+\node[box=gray!12, right=3mm of in] (crop) {MTCNN\\rostro\\224\,px};
+\coordinate (split) at ($(crop.east)+(2.5mm,0)$);
+% Sistema A
+\node[box=blue!10, anchor=west, minimum width=36mm] (vlmA) at ($(split)+(3mm,9mm)$)
+  {\textbf{Qwen2.5-VL-3B} (4 bits)\\ViT$^{\dagger}$ $\rightarrow$ conector$^{\dagger}$ $\rightarrow$ LLM+LoRA};
+\node[box=green!12, right=3mm of vlmA] (outA) {REAL/FAKE\\+ razón};
+% Sistema B
+\node[box=orange!15, anchor=west] (cnn) at ($(split)+(3mm,-9mm)$) {XceptionNet\\299\,px};
+\node[box=blue!10, right=10mm of cnn] (vlmB) {Qwen2.5-VL\\explicador};
+\node[box=green!12, right=3mm of vlmB] (outB) {etiqueta CNN\\+ razón};
+\draw[arr] (in) -- (crop);
+\draw[thick] (crop.east) -- (split);
+\draw[arr] (split) |- (vlmA.west);
+\draw[arr] (split) |- (cnn.west);
+\draw[arr] (vlmA) -- (outA);
+\draw[arr] (cnn) -- node[above, font=\tiny] {etiqueta} (vlmB);
+\draw[arr] (vlmB) -- (outB);
+\draw[arr, densely dashed] (split) -- ++(0,-4mm) -| node[pos=0.27, above, font=\tiny] {imagen} (vlmB.north);
+\node[font=\bfseries\footnotesize, anchor=south west, inner sep=1pt] at (vlmA.north west) {(A)};
+\node[font=\bfseries\footnotesize, anchor=north west, inner sep=1pt] at (cnn.south west) {(B)};
+\end{tikzpicture}
