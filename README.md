@@ -124,7 +124,7 @@ python src/metrics.py          # escribe results/<modelo>/metrics.json y results
 bash paper/build.sh            # tabla, figuras y PDF (requiere tectonic en /tmp/tt/tectonic)
 ```
 
-Para compilar el artículo con otra herramienta, corre `paper/make_table.py`, `paper/make_figs.py` y `paper/make_examples.py results/hybrid_v2`, y después compila `paper/main.tex` con XeLaTeX o LuaLaTeX, o súbelo a Overleaf.
+Para compilar el artículo con otra herramienta, corre `paper/make_table.py`, `paper/make_figs.py`, `paper/make_train_fig.py` y `paper/make_examples.py results/hybrid_v2`, y después compila `paper/main.tex` con XeLaTeX o LuaLaTeX, o súbelo a Overleaf.
 
 ### Secuencia completa
 

@@ -5,6 +5,7 @@ P=~/venvs/ddvqa/bin/python
 for s in "$@"; do $P "$s" || exit 1; done
 $P paper/make_table.py
 $P paper/make_figs.py
+$P paper/make_train_fig.py
 $P paper/make_examples.py results/hybrid_v2 | cut -c1-12
 cd paper
 /tmp/tt/tectonic main.tex 2>&1 | grep -iE "error|warning: .*(undefined|overfull)" | head
